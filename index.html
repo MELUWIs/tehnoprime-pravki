@@ -1,0 +1,1437 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#151517">
+<title>Техно Прайм — правки</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f5b000'/%3E%3Cpath d='M8 9h16l-3 4h-4l-3 11h-4l3-11H8z' fill='%23151517'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: the app's own dark theme. Logo, four filled figure tiles that are also the status filter, a sticky filter row,
+   a register of rows grouped into filled section tiles, a floating dark pill with the amber add button. */
+:root{
+  --bg:#151517; --tile:#232326; --tile-2:#2c2c30; --tile-3:#36363b; --sheet:#1c1c1f; --pill:#0d0d0e;
+  --fg:#f6f6f7; --fg-2:#d2d2d6; --muted:#a2a2a8; --faint:#6e6e75; --rule:rgba(255,255,255,.06);
+  --accent:#f5b000; --accent-hover:#ffc52e; --on-accent:#1a1300;
+  --todo:#a2a2a8; --redo:#ff7a45; --done:#4cc38a;
+  --danger:#ff5a5a;
+  --font:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r-tile:22px; --r-row:14px; --r-ctl:14px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{margin:0;font-family:var(--font);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 120px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:22px 18px}
+.logo{height:22px;width:auto;display:block}
+.logo .d{fill:var(--fg)} .logo .a{fill:var(--accent)}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.sync[data-s="ok"] .dot{background:var(--done)}
+.sync[data-s="saving"] .dot{background:var(--accent);animation:pulse 1s infinite}
+.sync[data-s="err"] .dot{background:var(--danger)}
+.sync[data-s="err"]{color:#ffb0b0}
+@keyframes pulse{50%{opacity:.3}}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
+.head h1{margin:0;font-size:34px;line-height:1.05;font-weight:700;letter-spacing:-.025em}
+.head p{margin:6px 0 0;color:var(--muted);font-size:14px}
+
+/* figures = status filter */
+.figs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fig{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:16px 18px 16px;border:0;border-radius:var(--r-tile);background:var(--tile);text-align:left;transition:background .18s,color .18s,transform .12s;min-width:0}
+.fig:hover{background:var(--tile-2)}
+.fig:active{transform:scale(.98)}
+.fig .lab{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:550;color:var(--fg-2)}
+.fig .num{font-size:40px;line-height:1;font-weight:650;letter-spacing:-.03em}
+.fig .num small{font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:6px}
+.fig[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.fig[aria-pressed="true"] .lab,.fig[aria-pressed="true"] .num small{color:#4a4a50}
+.fig .num.bump{animation:bump .4s var(--ease)}
+@keyframes bump{40%{transform:translateY(-3px)}}
+
+/* status marks */
+.mk{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;flex:none}
+.mk svg{width:13px;height:13px;stroke-width:3}
+.mk-todo{box-shadow:inset 0 0 0 2px var(--todo)}
+.mk-redo{background:var(--redo);color:#1a0b04}
+.mk-done{background:var(--done);color:#05140c}
+.mk-all{background:var(--tile-3);color:var(--fg)}
+.fig[aria-pressed="true"] .mk-all{background:#dcdce0;color:var(--bg)}
+.fig[aria-pressed="true"] .mk-todo{box-shadow:inset 0 0 0 2px #6e6e75}
+
+/* sticky filter row */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding-block:12px;margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar.stuck{box-shadow:0 1px 0 var(--rule)}
+.search{position:relative;flex:1 1 280px;min-width:0}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search input{width:100%;height:44px;border-radius:999px;border:0;background:var(--tile);padding:0 40px 0 42px;outline:none;transition:background .15s}
+.search input::placeholder{color:var(--faint)}
+.search input:focus{background:var(--tile-2);box-shadow:0 0 0 2px var(--accent)}
+.search .clear{position:absolute;right:5px;top:5px;width:34px;height:34px;border-radius:50%}
+.chip{position:relative;display:inline-flex;align-items:center}
+.chip select{appearance:none;height:44px;border-radius:999px;border:0;background:var(--tile);padding:0 34px 0 16px;font-size:14px;font-weight:550;max-width:220px;outline:none;transition:background .15s}
+.chip select:hover{background:var(--tile-2)}
+.chip select:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.chip select.on{background:var(--fg);color:var(--bg)}
+.chip::after{content:"";position:absolute;right:15px;top:18px;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);pointer-events:none;opacity:.6}
+.chip:has(select.on)::after{border-color:var(--bg)}
+.views{display:flex;padding:4px;background:var(--tile);border-radius:999px}
+.views button{height:36px;width:40px;display:grid;place-items:center;border:0;border-radius:999px;background:transparent;color:var(--muted)}
+.views button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.linkbtn{border:0;background:transparent;color:var(--accent);font-weight:600;font-size:14px;height:44px;padding:0 8px;border-radius:12px}
+.linkbtn:hover{color:var(--accent-hover)}
+.bar .ftoggle{display:none}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--tile-2);font-weight:600;font-size:14.5px;white-space:nowrap;transition:background .15s,transform .1s}
+.btn:hover{background:var(--tile-3)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{background:var(--accent-hover)}
+.btn.ghost{background:transparent;color:var(--fg-2)}
+.btn.ghost:hover{background:var(--tile)}
+.btn.danger{background:var(--danger);color:#fff}
+.btn.sm{height:36px;padding:0 14px;font-size:13.5px}
+.iconbtn{width:40px;height:40px;display:inline-grid;place-items:center;border-radius:50%;border:0;background:transparent;color:var(--fg-2)}
+.iconbtn:hover{background:var(--tile-2);color:var(--fg)}
+
+.banner{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:var(--tile);margin-block:6px;font-size:14px;color:var(--fg-2)}
+.banner.err{background:#3a1d1d;color:#ffc9c9}
+.banner b{color:var(--fg)}
+
+/* register */
+.list{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.sect{background:var(--tile);border-radius:var(--r-tile);padding:6px}
+.sect-h{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px 10px 14px;border:0;background:transparent;text-align:left;border-radius:16px}
+.sect-h:hover{background:var(--tile-2)}
+.sect-h h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sect-h .cnt{font-size:15px;color:var(--muted);font-weight:500}
+.sect-h .stat{display:flex;gap:14px;margin-left:auto;font-size:13.5px;color:var(--muted);flex:none;align-items:center}
+.sect-h .stat span{display:flex;align-items:center;gap:6px}
+.sect-h .stat .mk{width:16px;height:16px}
+.sect-h .stat .mk svg{width:10px;height:10px}
+.sect-h .chev{color:var(--muted);transition:transform .22s var(--ease)}
+.sect[data-collapsed="true"] .chev{transform:rotate(-90deg)}
+.sect[data-collapsed="true"] .rows{display:none}
+.rows{display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto auto 96px;align-items:center;gap:14px;padding:11px 14px 11px 10px;border-radius:var(--r-row);cursor:pointer;position:relative;transition:background .15s}
+.row+.row::before{content:"";position:absolute;left:58px;right:14px;top:0;height:1px;background:var(--rule)}
+.row:hover{background:var(--tile-2)}
+.row:hover::before,.row:hover+.row::before{opacity:0}
+.row[aria-current="true"]{background:var(--tile-3)}
+.row.new{animation:rowIn .45s var(--ease)}
+.row.flash{animation:flash 1.6s ease}
+@keyframes rowIn{from{opacity:0;transform:translateY(6px)}}
+@keyframes flash{0%,30%{background:rgba(245,176,0,.14)}100%{background:transparent}}
+.sbtn{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;padding:0}
+.sbtn:hover{background:var(--tile-3)}
+.sbtn .mk.pop{animation:pop .38s var(--ease)}
+@keyframes pop{40%{transform:scale(1.25)}}
+.rt{min-width:0}
+.rt h3{margin:0;font-size:15.5px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt p{margin:2px 0 0;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.is-done .rt h3{color:var(--muted);font-weight:500}
+.tag{display:inline-flex;align-items:center;height:28px;padding:0 11px;border-radius:999px;background:var(--tile-3);color:var(--fg-2);font-size:13px;font-weight:550;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sect-tag{background:transparent;box-shadow:inset 0 0 0 1.5px var(--tile-3)}
+.ex{display:flex;gap:12px;align-items:center;font-size:13.5px;color:var(--muted);justify-content:flex-end}
+.ex span{display:inline-flex;align-items:center;gap:5px}
+.ex svg{width:15px;height:15px}
+.ex .rw{color:var(--redo);font-weight:600}
+.dt{font-size:13.5px;color:var(--muted);text-align:right;white-space:nowrap}
+.tags{display:flex;gap:6px;justify-content:flex-end}
+
+/* status menu */
+.menu{position:fixed;z-index:60;min-width:250px;padding:6px;border-radius:18px;background:var(--tile-2);box-shadow:0 18px 40px rgba(0,0,0,.5);animation:menuIn .14s var(--ease)}
+@keyframes menuIn{from{opacity:0;transform:translateY(-4px)}}
+.menu button{display:flex;width:100%;align-items:center;gap:12px;height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;font-size:14.5px;font-weight:550;text-align:left}
+.menu button:hover,.menu button:focus-visible{background:var(--tile-3)}
+.menu .cur{margin-left:auto;color:var(--muted);font-weight:500;font-size:13px}
+
+/* empty + skeleton */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:28px 16px 40px;background:var(--tile);border-radius:var(--r-tile)}
+.empty img{width:168px;height:168px;object-fit:contain;max-width:100%}
+.empty h2{margin:0;font-size:20px;font-weight:650}
+.empty p{margin:0;max-width:420px;color:var(--muted)}
+.empty .keys{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--muted);margin-top:6px}
+.k{display:inline-block;background:var(--tile-3);border-radius:6px;padding:0 7px;font-size:12px;color:var(--fg-2);line-height:21px;font-weight:600}
+.skel{height:58px;border-radius:var(--r-row);background:linear-gradient(90deg,var(--tile) 0%,var(--tile-2) 50%,var(--tile) 100%);background-size:200% 100%;animation:sh 1.3s infinite linear}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* floating pill */
+.pillbar{position:fixed;z-index:35;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;background:var(--pill);box-shadow:0 12px 32px rgba(0,0,0,.55)}
+.pillbar .add{display:flex;align-items:center;gap:9px;height:48px;padding:0 22px 0 18px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:650;font-size:15px;white-space:nowrap;transition:background .15s,transform .1s}
+.pillbar .add:hover{background:var(--accent-hover)}
+.pillbar .add:active{transform:scale(.97)}
+.pillbar .add svg{width:20px;height:20px;stroke-width:2.4}
+.pillbar .hint{font-size:13px;color:var(--muted);padding:0 16px 0 10px;white-space:nowrap}
+
+/* overlay, modal, drawer */
+.ov{position:fixed;inset:0;z-index:40;background:rgba(5,5,6,.7);animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0}}
+#layer .ov{z-index:50}
+.modal{position:fixed;z-index:51;left:50%;top:max(5vh,calc(env(safe-area-inset-top,0px) + 16px));transform:translateX(-50%);width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 10vh);display:flex;flex-direction:column;background:var(--sheet);border-radius:26px;box-shadow:0 30px 70px rgba(0,0,0,.55);animation:modalIn .24s var(--ease)}
+@keyframes modalIn{from{opacity:0;transform:translateX(-50%) translateY(12px) scale(.98)}}
+.modal-h{display:flex;align-items:center;gap:10px;padding:18px 14px 8px 22px}
+.modal-h h2{margin:0;font-size:22px;font-weight:700;letter-spacing:-.015em;flex:1}
+.modal-b{padding:6px 22px 10px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.modal-f{display:flex;gap:8px;align-items:center;padding:12px 22px 20px;flex-wrap:wrap}
+.modal-f .hint{font-size:13px;color:var(--muted);margin-right:auto}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.field>label{font-size:13.5px;font-weight:600;color:var(--fg-2)}
+.field .req{color:var(--accent)}
+.field input,.field textarea{width:100%;border-radius:var(--r-ctl);border:0;background:var(--tile);padding:12px 14px;outline:none;transition:background .15s,box-shadow .15s}
+.field input{height:48px}
+.field input::placeholder,.field textarea::placeholder{color:var(--faint)}
+.field textarea{min-height:140px;resize:vertical;line-height:1.5}
+.field input:focus,.field textarea:focus{background:var(--tile-2);box-shadow:0 0 0 2px var(--accent)}
+.field .err{font-size:13px;color:#ffb0b0}
+.field.bad input,.field.bad textarea{box-shadow:0 0 0 2px var(--danger)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sugg{display:flex;gap:6px;flex-wrap:wrap}
+.sugg button{height:30px;padding:0 12px;border-radius:999px;border:0;background:var(--tile);color:var(--fg-2);font-size:13px;font-weight:550}
+.sugg button:hover{background:var(--tile-2);color:var(--fg)}
+.sugg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.drop{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;border-radius:18px;background:var(--tile);color:var(--muted);font-size:14px;transition:background .15s,box-shadow .15s}
+.drop>svg{width:22px;height:22px;color:var(--fg-2)}
+.drop.over{background:rgba(245,176,0,.12);box-shadow:inset 0 0 0 2px var(--accent);color:var(--fg)}
+.drop .btn{margin-left:auto}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.thumb{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:var(--tile);animation:thumbIn .3s var(--ease);max-width:100%}
+@keyframes thumbIn{from{opacity:0;transform:scale(.85)}}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .x{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(13,13,14,.85);color:#fff;display:grid;place-items:center}
+.thumb .x svg{width:14px;height:14px}
+.thumb .st{position:absolute;inset:auto 0 0 0;padding:5px 8px;font-size:11.5px;background:rgba(13,13,14,.85);color:#fff;display:flex;gap:6px;align-items:center}
+.thumb .st.err{background:rgba(150,35,35,.92)}
+.thumb .st button{margin-left:auto;border:0;background:#fff;color:#000;border-radius:999px;font-size:11px;padding:1px 8px;font-weight:600}
+.thumb.up img{opacity:.45}
+.formerr{padding:12px 14px;border-radius:14px;background:#3a1d1d;color:#ffc9c9;font-size:14px}
+.conflict{padding:12px 14px;border-radius:14px;background:rgba(245,176,0,.12);font-size:14px;display:flex;flex-direction:column;gap:10px}
+.lead{font-size:14px;color:var(--muted)}
+.lead b{color:var(--fg);font-weight:600}
+
+.drawer{position:fixed;z-index:41;top:0;right:0;bottom:0;width:min(580px,100vw);background:var(--sheet);display:flex;flex-direction:column;animation:drawerIn .28s var(--ease);padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);box-shadow:-20px 0 60px rgba(0,0,0,.45)}
+@keyframes drawerIn{from{transform:translateX(28px);opacity:0}}
+.dr-h{display:flex;align-items:center;gap:4px;padding:14px 14px 4px 22px}
+.dr-h .crumb{flex:1;min-width:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.dr-b{overflow-y:auto;padding:6px 22px 32px;display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
+.dr-title{margin:4px 0 0;font-size:25px;line-height:1.22;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance}
+.byline{font-size:13.5px;color:var(--muted)}
+.statusbar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:5px;background:var(--tile);border-radius:20px}
+.statusbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:68px;padding:8px 6px;border-radius:15px;border:0;background:transparent;font-size:13.5px;font-weight:600;color:var(--fg-2);line-height:1.2;text-align:center;transition:background .18s,color .18s}
+.statusbar button:hover{background:var(--tile-2);color:var(--fg)}
+.statusbar button[aria-pressed="true"].b-todo{background:var(--fg);color:var(--bg)}
+.statusbar button[aria-pressed="true"].b-todo .mk-todo{box-shadow:inset 0 0 0 2px var(--bg)}
+.statusbar button[aria-pressed="true"].b-done{background:var(--done);color:#05140c}
+.statusbar button[aria-pressed="true"].b-done .mk-done{background:#05140c;color:var(--done)}
+.statusbar button[aria-pressed="true"].b-redo{background:var(--redo);color:#1a0b04}
+.statusbar button[aria-pressed="true"].b-redo .mk-redo{background:#1a0b04;color:var(--redo)}
+.block{background:var(--tile);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.sec-l{font-size:13px;font-weight:600;color:var(--muted);margin:0}
+.body-text{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg);font-size:15.5px;line-height:1.55;margin:0}
+.body-text.none{color:var(--faint)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.gal button{padding:0;border:0;border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:var(--tile-2);max-width:100%;transition:transform .15s}
+.gal button:hover{transform:scale(1.02)}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.gal.small{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.tl{display:flex;flex-direction:column}
+.ev{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;padding-bottom:16px}
+.ev::before{content:"";position:absolute;left:10px;top:26px;bottom:2px;width:2px;border-radius:2px;background:var(--tile-3)}
+.ev:last-child{padding-bottom:0}
+.ev:last-child::before{display:none}
+.ev .mk{margin-top:1px}
+.ev-new{background:var(--accent);color:var(--on-accent)}
+.ev-h{font-size:13.5px;color:var(--muted);line-height:24px}
+.ev-h b{color:var(--fg);font-weight:600}
+.ev-box{margin-top:6px;padding:12px 14px;border-radius:16px;background:var(--tile-2);display:flex;flex-direction:column;gap:10px}
+.ev.new{animation:rowIn .4s var(--ease)}
+.dr-f{display:flex;gap:8px;flex-wrap:wrap;padding-top:6px}
+
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:70;background:rgba(5,5,6,.95);display:flex;align-items:center;justify-content:center;animation:fadeIn .16s ease;padding:max(56px,env(safe-area-inset-top,0px)) 12px max(56px,env(safe-area-inset-bottom,0px))}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;animation:lbIn .24s var(--ease)}
+@keyframes lbIn{from{transform:scale(.96);opacity:.4}}
+.lb .ctl{position:fixed;width:46px;height:46px;border-radius:50%;border:0;background:var(--tile-2);color:#fff;display:grid;place-items:center}
+.lb .close{top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 12px)}
+.lb .prev{left:calc(env(safe-area-inset-left,0px) + 12px);top:50%}
+.lb .next{right:calc(env(safe-area-inset-right,0px) + 12px);top:50%}
+.lb .cnt{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);left:50%;transform:translateX(-50%);font-size:13.5px;color:#c9c9ce}
+
+/* toasts */
+.toasts{position:fixed;z-index:80;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);display:flex;flex-direction:column;gap:8px;align-items:center;width:min(520px,calc(100vw - 24px));pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;min-height:48px;border-radius:999px;background:var(--fg);color:var(--bg);font-size:14.5px;font-weight:550;box-shadow:0 12px 30px rgba(0,0,0,.45);animation:toastIn .26s var(--ease);max-width:100%}
+.toast.err{background:#ffd6d6;color:#3a0d0d}
+.toast span{flex:1;min-width:0}
+.toast button{border:0;background:var(--bg);color:var(--fg);font-weight:650;padding:0 14px;height:34px;border-radius:999px}
+.toast.out{animation:toastOut .2s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(6px)}}
+
+@media (max-width:860px){
+  .row{grid-template-columns:34px minmax(0,1fr) auto;row-gap:6px}
+  .row .tags,.row .ex,.row .dt{grid-column:2/4}
+  .row .tags{justify-content:flex-start}
+  .row .meta-m{grid-column:2/4;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+}
+@media (min-width:861px){ .meta-m{display:contents} }
+@media (max-width:720px){
+  .top{padding-block:16px 12px}
+  .logo{height:18px}
+  .sync .txt{display:none}
+  .head h1{font-size:28px}
+  .head p{display:none}
+  .figs{grid-template-columns:repeat(2,1fr)}
+  .fig{gap:10px;padding:14px 16px}
+  .fig .num{font-size:32px}
+  .bar .ftoggle{display:inline-flex}
+  .search{flex:1 1 0}
+  .bar .chip,.bar .views,.bar .linkbtn.reset{display:none}
+  .bar.fopen .chip,.bar.fopen .linkbtn.reset{display:inline-flex}
+  .bar.fopen .chip{flex:1 1 40%}
+  .bar.fopen .chip select{width:100%;max-width:none}
+  .sect{padding:4px}
+  .sect-h{padding:12px 10px 8px 12px}
+  .sect-h .stat{display:none}
+  .row{padding:10px 10px 10px 6px;gap:10px}
+  .row+.row::before{left:50px}
+  .rt h3{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .pillbar .hint{display:none}
+  .two{grid-template-columns:1fr}
+  .modal{top:auto;bottom:0;left:0;right:0;transform:none;width:100%;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 20px);border-radius:26px 26px 0 0;animation:sheetIn .28s var(--ease);padding-bottom:env(safe-area-inset-bottom,0px)}
+  @keyframes sheetIn{from{transform:translateY(40px);opacity:0}}
+  .modal-h{padding-left:18px}.modal-b,.modal-f{padding-inline:18px}
+  .drawer{width:100%}
+  .dr-b{padding-inline:16px}
+  .dr-h{padding-left:16px}
+  .statusbar button{min-height:62px;font-size:13px}
+  .lb .prev,.lb .next{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+img{max-width:100%}
+/* sign-in */
+.auth{max-width:400px;margin:6vh auto 0;display:flex;flex-direction:column;gap:16px}
+.auth h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em}
+.auth p{margin:0;color:var(--muted)}
+.auth form{display:flex;flex-direction:column;gap:14px;background:var(--tile);border-radius:var(--r-tile);padding:20px}
+.auth .field input{background:var(--bg)}
+.auth .btn{height:50px}
+.who{display:flex;align-items:center;gap:10px}
+.who button{border:0;background:var(--tile);color:var(--fg-2);height:34px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:550;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who button:hover{background:var(--tile-2)}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</body>
+</html>
+<script src="config.js"></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9"/><path d="M4.5 4v5h5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-groups" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <svg class="logo" viewBox="245 63 795 110" role="img" aria-label="Техно Прайм"><path class="d" d="M245.4 86.4H338.3L319.7 104.7H300.7L290 145L260 172.6L275 118Q276 114.6 279 113.8L287.1 112.6L277.9 104.2Q276.4 102.4 274.5 102.4H258.6ZM344 86.4H398.3L404.3 96.4L402.9 104.7H327.4ZM326.4 109H347.9L348.1 112H400.3L397.5 123.5L385.7 130H342.6L341.1 137.6H394.6L393.6 143.9L388.6 146.4L380.3 156.5H326Q316 156.5 317.1 146.4ZM403.1 86.4H430.3L443.6 104.3L463.1 86.4H492.9L455.7 120L447.1 115L431.4 116.7L426.4 118.1ZM455.7 120.4L480 156.5H451.4L437 135.5ZM495 86.4H517.1L511.1 112H542.9L549.7 86.4H570.3L553.6 156.5H531.4L537.9 130.7H506.4L499.7 156.5H485Q480.6 156.5 481.1 151.5Q481.3 148 482 145ZM576.9 86.4H637Q651 86.4 648.9 99L635 156.5H583Q574 156.5 570 150L564 137.9ZM596.2 105H623Q625.6 105 625 107.5L618 135.5Q617.4 137.6 615.2 137.6H588.4Q585.8 137.6 586.4 135L593.8 107Q594.3 105 596.2 105ZM742.4 86.4H797Q810.6 86.4 808 99L803.6 124Q802.6 127.5 800.5 129.4L790 138Q788.5 139.2 786.5 139.2H750L745.4 156.5H725.4L735.5 121.4H779Q780.6 121.4 781 119.8L785.7 107.5Q786.2 105 784 105H738.6ZM784.7 156.5H807.4L838.8 112L842.3 130.7H836.1L819.8 147.7H845.7L847.8 156.5H868.7L854.7 86.4H833.8ZM882.6 86.4H902L893.5 124.5L930.4 86.4H945.4L950.5 96.9L950 101.5L937.7 156.5H917.2L925.7 118.3L889.6 156.5H871L872.1 131ZM959.4 86.4H982.6L989.9 123.2L1015.2 86.4H1039.2L1025.6 144.9L1000.5 165.4L1010.5 124.8L991.5 153.5Q989.5 156.5 986.5 156.5H982.6Q977 156.5 974.9 150.3L969.8 123.2L962.8 156.5H948.1L950 129.4Z"/><path class="a" d="M387.4 156.5L428 118.6Q431 115.8 435 115.4L447.1 114Q450 114 455.7 120L416.9 156.5ZM661 86.4H737.1L720 156.5H697.9L710 105H678.9L665.4 156.5H643.6L655.7 109H667.1L663.6 104.3ZM895.8 81.8L910.5 64H917L916 66.2H918.3L924.5 64H939.2L920.6 81.8Z"/></svg>
+    <div class="who"><div class="sync" id="sync" data-s="wait"><span class="dot"></span><span class="txt" id="syncText">Подключаюсь к серверу…</span></div><button type="button" id="meBtn" hidden></button></div>
+  </header>
+  <div id="authBox" hidden></div>
+  <div id="app">
+
+  <div class="head">
+    <div><h1>Правки</h1><p>Замечания с планёрок. Всё, что вы меняете, сразу видят оба участника.</p></div>
+  </div>
+
+  <div class="figs" id="figs" role="group" aria-label="Статус">
+    <button type="button" class="fig" data-st="all" aria-pressed="true"><span class="lab"><span class="mk mk-all"><svg class="i"><use href="#i-dot"/></svg></span>Все правки</span><span class="num" id="c-all">0</span></button>
+    <button type="button" class="fig" data-st="todo" aria-pressed="false"><span class="lab"><span class="mk mk-todo"></span>Не сделано</span><span class="num" id="c-todo">0</span></button>
+    <button type="button" class="fig" data-st="redo" aria-pressed="false"><span class="lab"><span class="mk mk-redo"><svg class="i"><use href="#i-redo"/></svg></span>Недоделано</span><span class="num" id="c-redo">0</span></button>
+    <button type="button" class="fig" data-st="done" aria-pressed="false"><span class="lab"><span class="mk mk-done"><svg class="i"><use href="#i-check"/></svg></span>Сделано</span><span class="num" id="c-done">0</span></button>
+  </div>
+
+  <div class="bar" id="bar">
+    <div class="search">
+      <svg class="i"><use href="#i-search"/></svg>
+      <label class="sr" for="q">Поиск</label>
+      <input id="q" type="search" placeholder="Поиск по правкам" autocomplete="off">
+      <button class="iconbtn clear" id="qClear" type="button" aria-label="Очистить поиск" hidden><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <button class="btn ftoggle" id="fToggle" type="button" aria-expanded="false"><svg class="i"><use href="#i-filter"/></svg><span id="fToggleText">Фильтры</span></button>
+    <div class="chip"><label class="sr" for="fSection">Раздел</label><select id="fSection"></select></div>
+    <div class="chip"><label class="sr" for="fKind">Тип</label><select id="fKind"></select></div>
+    <div class="chip"><label class="sr" for="fSort">Сортировка</label>
+      <select id="fSort"><option value="new">Сначала новые</option><option value="old">Сначала старые</option><option value="upd">Недавно изменённые</option></select></div>
+    <div class="views" role="group" aria-label="Вид">
+      <button type="button" data-view="groups" aria-pressed="true" title="По разделам" aria-label="По разделам"><svg class="i"><use href="#i-groups"/></svg></button>
+      <button type="button" data-view="flat" aria-pressed="false" title="Одним списком" aria-label="Одним списком"><svg class="i"><use href="#i-rows"/></svg></button>
+    </div>
+    <button class="linkbtn reset" id="resetBtn" type="button" hidden>Сбросить</button>
+  </div>
+
+  <div id="banners"></div>
+  <main id="list" class="list" aria-live="polite"></main>
+  </div>
+</div>
+
+<div class="pillbar" id="pillbar">
+  <button class="add" id="addBtn" type="button"><svg class="i"><use href="#i-plus"/></svg>Добавить правку</button>
+  <span class="hint">или <span class="k">Ctrl</span> <span class="k">V</span> со скриншотом</span>
+</div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div id="layer"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const icon = (n, cls = "i") => `<svg class="${cls}"><use href="#i-${n}"/></svg>`;
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem("tp-pravki:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("tp-pravki:" + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem("tp-pravki:" + k); } catch {} },
+};
+const uid = (p) => p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const STATUS = {
+  todo: { label: "Не сделано", short: "Не сделано" },
+  redo: { label: "Недоделано / сделано не так", short: "Недоделано" },
+  done: { label: "Сделано", short: "Сделано" },
+};
+const mark = (st, cls = "") => `<span class="mk mk-${st} ${cls}">${st === "done" ? icon("check") : st === "redo" ? icon("redo") : ""}</span>`;
+const DEFAULT_KINDS = ["Функция", "Упрощение", "Фронт", "Моушен", "Ошибка"];
+const DEFAULT_SECTIONS = ["Каталог", "Чат", "Профиль исполнителя", "Заказы", "Главная"];
+const CFG = window.PRAVKI_CONFIG || {};
+
+// ---------- data layer (Supabase) ----------
+const ms = (v) => v ? Date.parse(v) : null;
+const iso = (v) => v == null ? null : new Date(v).toISOString();
+const toItem = (r) => ({ id: r.id, title: r.title, section: r.section || "", kind: r.kind || "", body: r.body || "", shots: r.shots || [], status: r.status,
+  authorId: r.author_id, createdAt: ms(r.created_at), updatedAt: ms(r.updated_at), updatedBy: r.updated_by, deletedAt: ms(r.deleted_at) });
+const toNote = (r) => ({ id: r.id, itemId: r.item_id, type: r.type, status: r.status, from: r.from_status, text: r.text || "", shots: r.shots || [],
+  authorId: r.author_id, createdAt: ms(r.created_at) });
+const COLS = { title: "title", section: "section", kind: "kind", body: "body", shots: "shots", status: "status", deletedAt: "deleted_at" };
+function toRow(o) { const r = {}; for (const k in o) if (COLS[k]) r[COLS[k]] = k === "deletedAt" ? iso(o[k]) : o[k]; return r; }
+async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return; renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; if (!S.loaded) return; renderList(); renderDrawer(); markCurrent(); });
+}
+function applyItem(r) { S.items.set(r.id, toItem(r)); scheduleRender(); }
+function applyNote(r) {
+  const n = toNote(r);
+  const arr = (S.notes.get(n.itemId) || []).filter(x => x.id !== n.id);
+  arr.push(n); arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  S.notes.set(n.itemId, arr); scheduleRender();
+}
+function removeNote(id) { for (const [k, arr] of S.notes) { const f = arr.filter(x => x.id !== id); if (f.length !== arr.length) S.notes.set(k, f); } scheduleRender(); }
+const API = {
+  async insertItem(id, o) {
+    try { applyItem(await q(S.db.from("items").insert({ id, ...toRow(o) }).select().single())); }
+    catch (e) { if (e && e.code === "23505") applyItem(await q(S.db.from("items").select().eq("id", id).single())); else throw e; }
+  },
+  async updateItem(id, o) { applyItem(await q(S.db.from("items").update(toRow(o)).eq("id", id).select().single())); },
+  async insertNote(id, o) {
+    const row = { id, item_id: o.itemId, type: o.type, status: o.status || null, from_status: o.from || null, text: o.text || null, shots: o.shots || [] };
+    try { applyNote(await q(S.db.from("notes").insert(row).select().single())); }
+    catch (e) { if (!(e && e.code === "23505")) throw e; }
+  },
+  async deleteNote(id) { await q(S.db.from("notes").delete().eq("id", id)); removeNote(id); },
+  async upload(blob) {
+    const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" })[blob.type] || "png";
+    const path = `${crypto.randomUUID()}.${ext}`;
+    const { error } = await S.db.storage.from("shots").upload(path, blob, { contentType: blob.type || "image/png", upsert: false, cacheControl: "31536000" });
+    if (error) throw error;
+    return path;
+  },
+};
+
+// Screenshots live in a private bucket: images carry data-shot and get a signed URL here.
+const shotCache = new Map();
+let hydrateQueued = false;
+function shotAttrs(path) { const c = shotCache.get(path); return `data-shot="${esc(path)}"${c && c.exp > Date.now() ? ` src="${esc(c.url)}"` : ""}`; }
+function hydrateShots() {
+  if (hydrateQueued || !S.db) return; hydrateQueued = true;
+  setTimeout(async () => {
+    hydrateQueued = false;
+    const imgs = $$("img[data-shot]").filter(i => !i.getAttribute("src"));
+    if (!imgs.length) return;
+    const need = [...new Set(imgs.map(i => i.dataset.shot))].filter(p => { const c = shotCache.get(p); return !(c && c.exp > Date.now()); });
+    if (need.length) {
+      try {
+        const { data } = await S.db.storage.from("shots").createSignedUrls(need, 3600 * 6);
+        (data || []).forEach(d => { if (d.signedUrl) shotCache.set(d.path, { url: d.signedUrl, exp: Date.now() + 3600 * 5 * 1000 }); });
+      } catch {}
+    }
+    $$("img[data-shot]").forEach(i => { if (!i.getAttribute("src")) { const c = shotCache.get(i.dataset.shot); if (c) i.src = c.url; } });
+  }, 30);
+}
+new MutationObserver(() => hydrateShots()).observe(document.documentElement, { childList: true, subtree: true });
+
+// ---------- state ----------
+const S = {
+  db: null, assets: null, user: null, me: null, canWrite: true,
+  items: new Map(), notes: new Map(),
+  loaded: false, seen: new Set(), firstRender: true,
+  names: {}, pending: 0, offline: false,
+  f: Object.assign({ st: "all", q: "", section: "", kind: "", sort: "new", view: "groups" }, ls.get("filters", {})),
+  collapsed: ls.get("collapsed", {}),
+  openId: null, modal: null, lastCounts: null,
+};
+
+// ---------- time ----------
+const fmtFull = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const fmtDay = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" });
+const fmtTime = new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" });
+function when(ms) {
+  if (!ms) return "";
+  const d = new Date(ms), now = new Date();
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 864e5);
+  if (diff === 0) return "сегодня, " + fmtTime.format(d);
+  if (diff === 1) return "вчера, " + fmtTime.format(d);
+  return fmtDay.format(d).replace(".", "");
+}
+const full = (ms) => ms ? fmtFull.format(new Date(ms)) : "";
+
+// ---------- names ----------
+function resolveNames() {}
+
+// ---------- sync status ----------
+function setSync() {
+  const el = $("#sync"), t = $("#syncText");
+  if (!S.db) { el.dataset.s = "err"; t.textContent = "Нет доступа к серверу"; return; }
+  if (S.pending > 0) { el.dataset.s = "saving"; t.textContent = "Сохраняю…"; return; }
+  if (S.offline) { el.dataset.s = "err"; t.textContent = "Нет связи с сервером, повторяю"; return; }
+  if (!S.loaded) { el.dataset.s = "wait"; t.textContent = "Загружаю правки…"; return; }
+  el.dataset.s = "ok"; t.textContent = "Синхронизировано";
+}
+
+async function write(fn) {
+  S.pending++; setSync();
+  try {
+    try { return await fn(); }
+    catch (e) {
+      if (isNetErr(e)) {
+        await new Promise(r => setTimeout(r, 600 + Math.random() * 700));
+        return await fn();
+      }
+      throw e;
+    }
+  } finally { S.pending--; setSync(); }
+}
+function isNetErr(e) {
+  const m = String((e && (e.message || e.details)) || "");
+  return !e || e instanceof TypeError || /fetch|network|timeout|Load failed/i.test(m) || (e.status >= 500) || e.code === "PGRST000";
+}
+function errText(e) {
+  const c = e && e.code, m = String((e && e.message) || "");
+  if (c === "42501" || /row-level security|JWT|permission/i.test(m)) return "Сервер не принял запись: похоже, вход истёк. Обновите страницу и войдите снова.";
+  if (c === "23514" || c === "22001") return "Сервер не принял данные: проверьте длину названия и описания.";
+  if (/quota|exceeded|too large|Payload/i.test(m)) return "Место на сервере закончилось или файл слишком большой.";
+  return "Нет связи с сервером. Проверьте интернет и нажмите ещё раз — введённое не потеряется.";
+}
+
+// ---------- toasts ----------
+function toast(text, opts = {}) {
+  const box = $("#toasts");
+  const el = document.createElement("div");
+  el.className = "toast" + (opts.err ? " err" : "");
+  const sp = document.createElement("span"); sp.textContent = text; el.appendChild(sp);
+  if (opts.action) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = opts.action;
+    b.onclick = () => { close(); opts.onAction && opts.onAction(); };
+    el.appendChild(b);
+  }
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  const tm = setTimeout(close, opts.ms || (opts.action ? 7000 : 3200));
+  function close() { clearTimeout(tm); el.classList.add("out"); setTimeout(() => el.remove(), 200); }
+  return close;
+}
+
+// ---------- derived ----------
+const live = () => [...S.items.values()].filter(it => !it.deletedAt);
+const notesOf = (id) => S.notes.get(id) || [];
+const reworksOf = (id) => notesOf(id).filter(n => n.type === "rework");
+function distinct(field, defaults) {
+  const counts = new Map();
+  for (const it of live()) { const v = (it[field] || "").trim(); if (v) counts.set(v, (counts.get(v) || 0) + 1); }
+  const used = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "ru")).map(x => x[0]);
+  const lower = new Set(used.map(x => x.toLowerCase()));
+  return { used, all: used.concat(defaults.filter(d => !lower.has(d.toLowerCase()))) };
+}
+function matches(it) {
+  const f = S.f;
+  if (f.section && (it.section || "").trim() !== f.section) return false;
+  if (f.kind && (it.kind || "").trim() !== f.kind) return false;
+  if (f.q) {
+    const hay = [it.title, it.body, it.section, it.kind, ...reworksOf(it.id).map(n => n.text)].join("\n").toLowerCase();
+    if (!f.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+function sorter() {
+  const s = S.f.sort;
+  if (s === "old") return (a, b) => (a.createdAt || 0) - (b.createdAt || 0);
+  if (s === "upd") return (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0);
+  return (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
+}
+function plural(n, a, b, c) { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? b : c; }
+const shorten = (s, n = 42) => (s || "").length > n ? s.slice(0, n - 1) + "…" : (s || "");
+
+// ---------- toolbar ----------
+function fillSelect(sel, label, values, cur) {
+  const opts = [`<option value="">${label}</option>`].concat(values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`));
+  if (cur && !values.includes(cur)) opts.push(`<option value="${esc(cur)}">${esc(cur)} (нет правок)</option>`);
+  sel.innerHTML = opts.join("");
+  sel.value = cur || "";
+  sel.classList.toggle("on", !!cur);
+}
+function renderBar() {
+  const base = live().filter(matches);
+  const c = { all: base.length, todo: 0, redo: 0, done: 0 };
+  for (const it of base) c[it.status || "todo"]++;
+  for (const k in c) {
+    const el = $("#c-" + k);
+    if (el.textContent !== String(c[k])) { el.textContent = c[k]; if (S.lastCounts) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); } }
+  }
+  S.lastCounts = c;
+  $$("#figs .fig").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.st === S.f.st)));
+  fillSelect($("#fSection"), "Все разделы", distinct("section", []).used, S.f.section);
+  fillSelect($("#fKind"), "Все типы", distinct("kind", []).used, S.f.kind);
+  $("#fSort").value = S.f.sort;
+  $("#fSort").classList.toggle("on", false);
+  $$(".views button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === S.f.view)));
+  const active = (S.f.st !== "all") + !!S.f.q + !!S.f.section + !!S.f.kind;
+  $("#resetBtn").hidden = !active;
+  const extra = !!S.f.section + !!S.f.kind;
+  $("#fToggleText").textContent = extra ? `Фильтры · ${extra}` : "Фильтры";
+  $("#qClear").hidden = !S.f.q;
+  if ($("#q").value !== S.f.q && document.activeElement !== $("#q")) $("#q").value = S.f.q;
+}
+function setF(patch) {
+  Object.assign(S.f, patch);
+  ls.set("filters", S.f);
+  renderBar(); renderList();
+}
+
+// ---------- register ----------
+function rowHTML(it) {
+  const st = it.status || "todo";
+  const rw = reworksOf(it.id).length;
+  const shots = (it.shots || []).length;
+  const isNew = !S.firstRender && !S.seen.has(it.id);
+  const flat = S.f.view === "flat";
+  const excerpt = (it.body || "").split("\n").find(Boolean) || "";
+  return `<div class="row ${isNew ? "new" : ""} ${st === "done" ? "is-done" : ""}" data-id="${esc(it.id)}" tabindex="0" role="button" ${S.openId === it.id ? 'aria-current="true"' : ""}>
+    <button type="button" class="sbtn" data-act="status" aria-label="Статус: ${STATUS[st].short}. Изменить" aria-haspopup="menu">${mark(st)}</button>
+    <div class="rt"><h3>${esc(it.title)}</h3>${excerpt ? `<p>${esc(excerpt)}</p>` : ""}</div>
+    <div class="meta-m">
+      <div class="tags">${flat && it.section ? `<span class="tag sect-tag">${esc(it.section)}</span>` : ""}${it.kind ? `<span class="tag">${esc(it.kind)}</span>` : ""}</div>
+      <div class="ex">${shots ? `<span title="Скриншоты">${icon("img")}${shots}</span>` : ""}${rw ? `<span class="rw" title="Доработки">${icon("redo")}${rw}</span>` : ""}</div>
+      <div class="dt" title="${esc(full(it.createdAt))}">${esc(when(it.createdAt))}</div>
+    </div>
+  </div>`;
+}
+function emptyHTML(img, title, text, extra) {
+  return `<div class="empty"><img src="img/${img}" alt="" width="168" height="168"><h2>${title}</h2><p>${text}</p>${extra || ""}</div>`;
+}
+function renderList() {
+  const list = $("#list");
+  if (!S.db) return;
+  if (!S.loaded) { list.innerHTML = `<div class="sect"><div class="rows">${'<div class="skel"></div>'.repeat(5)}</div></div>`; return; }
+  renderBar();
+  const all = live();
+  let rows = all.filter(matches);
+  if (S.f.st !== "all") rows = rows.filter(it => (it.status || "todo") === S.f.st);
+  rows.sort(sorter());
+
+  if (!all.length) {
+    list.innerHTML = emptyHTML("empty-orders-dark.webp", "Правок пока нет",
+      "Запишите первое замечание с планёрки. Скриншот вставляется сразу: сделайте снимок экрана и нажмите Ctrl+V на этой странице.",
+      `${S.canWrite ? `<button class="btn primary" type="button" data-act="add" style="margin-top:6px">${icon("plus")}Добавить правку</button>` : ""}
+       <div class="keys"><span><span class="k">N</span> новая правка</span><span><span class="k">Ctrl</span> <span class="k">V</span> скриншот</span><span><span class="k">/</span> поиск</span></div>`);
+  } else if (!rows.length) {
+    list.innerHTML = emptyHTML("empty-search-dark.webp", "Ничего не найдено", "Под выбранные фильтры не подходит ни одна правка.", `<button class="btn" type="button" data-act="reset" style="margin-top:6px">Сбросить фильтры</button>`);
+  } else if (S.f.view === "flat") {
+    list.innerHTML = `<section class="sect"><div class="rows">${rows.map(rowHTML).join("")}</div></section>`;
+  } else {
+    const groups = new Map();
+    for (const it of rows) { const k = (it.section || "").trim() || "Без раздела"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(it); }
+    const keys = [...groups.keys()].sort((a, b) => {
+      if (a === "Без раздела") return 1; if (b === "Без раздела") return -1;
+      const oa = groups.get(a).filter(x => x.status !== "done").length, ob = groups.get(b).filter(x => x.status !== "done").length;
+      return ob - oa || a.localeCompare(b, "ru");
+    });
+    const forceOpen = !!S.f.q || keys.length === 1;
+    list.innerHTML = keys.map(k => {
+      const g = groups.get(k);
+      const cnt = { todo: 0, redo: 0, done: 0 }; g.forEach(it => cnt[it.status || "todo"]++);
+      const col = !forceOpen && !!S.collapsed[k];
+      return `<section class="sect" data-collapsed="${col}" data-g="${esc(k)}">
+        <button class="sect-h" type="button" data-act="toggle" aria-expanded="${!col}">
+          <h2>${esc(k)}</h2><span class="cnt">${g.length}</span>
+          <span class="stat">${["todo", "redo", "done"].filter(s => cnt[s]).map(s => `<span>${mark(s)}${cnt[s]}</span>`).join("")}</span>
+          ${icon("chev", "i chev")}
+        </button>
+        <div class="rows">${g.map(rowHTML).join("")}</div>
+      </section>`;
+    }).join("");
+  }
+  for (const it of all) S.seen.add(it.id);
+  S.firstRender = false;
+  resolveNames();
+}
+
+// ---------- status ----------
+async function setStatus(id, status) {
+  const it = S.items.get(id);
+  if (!it || !S.canWrite) return;
+  const prev = it.status || "todo";
+  if (prev === status) return;
+  const now = Date.now();
+  const noteId = uid("s");
+  try {
+    await write(() => API.updateItem(id, { status }));
+    write(() => API.insertNote(noteId, { itemId: id, type: "status", status, from: prev })).catch(() => {});
+    popMark(id);
+    toast(`«${shorten(it.title, 34)}» — ${STATUS[status].short.toLowerCase()}`, {
+      action: "Отменить",
+      onAction: async () => {
+        try {
+          await write(() => API.updateItem(id, { status: prev }));
+          write(() => API.deleteNote(noteId)).catch(() => {});
+          popMark(id);
+          toast("Статус возвращён");
+        } catch (e) { toast(errText(e), { err: true }); }
+      },
+    });
+  } catch (e) { toast(errText(e), { err: true }); }
+}
+function popMark(id) {
+  requestAnimationFrame(() => {
+    const p = $(`.row[data-id="${CSS.escape(id)}"] .mk`); if (p) { p.classList.remove("pop"); void p.offsetWidth; p.classList.add("pop"); }
+  });
+}
+
+let menuEl = null;
+function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+function openStatusMenu(id, anchor) {
+  closeMenu();
+  if (!S.canWrite) { toast("У вас доступ только на просмотр"); return; }
+  const cur = S.items.get(id).status || "todo";
+  menuEl = document.createElement("div");
+  menuEl.className = "menu"; menuEl.setAttribute("role", "menu");
+  menuEl.innerHTML = ["todo", "done", "redo"].map(k => `<button type="button" role="menuitem" data-k="${k}">${mark(k)}${STATUS[k].label}${k === cur ? '<span class="cur">сейчас</span>' : ""}</button>`).join("");
+  document.body.appendChild(menuEl);
+  const r = anchor.getBoundingClientRect(), mw = menuEl.offsetWidth, mh = menuEl.offsetHeight;
+  const left = Math.max(8, Math.min(r.left, innerWidth - mw - 8));
+  let top = r.bottom + 6; if (top + mh > innerHeight - 8) top = r.top - mh - 6;
+  menuEl.style.left = left + "px"; menuEl.style.top = top + "px";
+  menuEl.querySelector("button").focus();
+  menuEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-k]"); if (!b) return;
+    const k = b.dataset.k; closeMenu();
+    if (k === "redo") openRework(id); else setStatus(id, k);
+  });
+}
+
+// ---------- attachments ----------
+async function prepareImage(file) {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) throw Object.assign(new Error("type"), { code: "unsupported_type" });
+  if (file.size <= 3.5 * 1024 * 1024 || file.type === "image/gif") return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/webp", 0.88));
+    return blob && blob.size < file.size ? blob : file;
+  } catch { return file; }
+}
+function makeAttacher(root, list) {
+  const thumbs = $(".thumbs", root);
+  function draw() {
+    thumbs.innerHTML = list.map(a => `<div class="thumb ${a.status === "up" ? "up" : ""}">
+      <img ${a.file ? `src="${esc(a.url)}"` : shotAttrs(a.id)} alt="Скриншот">
+      <button type="button" class="x" data-rm="${a.key}" aria-label="Убрать скриншот">${icon("x")}</button>
+      ${a.status === "up" ? `<div class="st">Загружаю…</div>` : a.status === "err" ? `<div class="st err">Не загрузилось<button type="button" data-retry="${a.key}">Ещё раз</button></div>` : ""}
+    </div>`).join("");
+    thumbs.hidden = !list.length;
+  }
+  async function upload(a) {
+    a.status = "up"; draw();
+    try {
+      const blob = await prepareImage(a.file);
+      if (blob.size > 20 * 1024 * 1024) throw { code: "too_large" };
+      let path;
+      try { path = await API.upload(blob); }
+      catch (e) { if (isNetErr(e)) { await new Promise(r => setTimeout(r, 900)); path = await API.upload(blob); } else throw e; }
+      a.id = path; a.status = "ok";
+    } catch (e) {
+      a.status = "err";
+      const c = e && e.code, m = String((e && e.message) || "");
+      toast(c === "too_large" || /too large|exceeded the maximum/i.test(m) ? "Файл больше 20 МБ. Уменьшите его и попробуйте снова." :
+            c === "unsupported_type" || /mime/i.test(m) ? "Можно прикрепить только картинку: PNG, JPG, WebP или GIF." :
+            "Скриншот не загрузился. Нажмите «Ещё раз» на превью.", { err: true });
+    }
+    draw();
+  }
+  function add(files) {
+    let n = 0;
+    for (const f of files) {
+      if (!f || !f.type || !f.type.startsWith("image/")) continue;
+      const a = { key: uid("a"), file: f, url: URL.createObjectURL(f), status: "up" };
+      list.push(a); n++; upload(a);
+    }
+    if (!n && files.length) toast("Можно прикрепить только картинку: PNG, JPG, WebP или GIF.", { err: true });
+    draw();
+  }
+  root.addEventListener("click", (e) => {
+    const rm = e.target.closest("[data-rm]");
+    if (rm) { const i = list.findIndex(a => a.key === rm.dataset.rm); if (i > -1) list.splice(i, 1); draw(); return; }
+    const rt = e.target.closest("[data-retry]");
+    if (rt) { const a = list.find(x => x.key === rt.dataset.retry); if (a) upload(a); }
+  });
+  const drop = $(".drop", root), input = $("input[type=file]", root);
+  $(".drop .btn", root).addEventListener("click", () => input.click());
+  input.addEventListener("change", () => { add([...input.files]); input.value = ""; });
+  ["dragenter", "dragover"].forEach(ev => root.addEventListener(ev, (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); drop.classList.add("over"); } }));
+  root.addEventListener("dragleave", (e) => { if (!root.contains(e.relatedTarget)) drop.classList.remove("over"); });
+  root.addEventListener("drop", (e) => { drop.classList.remove("over"); if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); add([...e.dataTransfer.files]); } });
+  draw();
+  return {
+    add,
+    busy: () => list.some(a => a.status === "up"),
+    failed: () => list.some(a => a.status === "err"),
+    ids: () => list.filter(a => a.status === "ok" && a.id).map(a => a.id),
+  };
+}
+const dropHTML = (label) => `<div class="field">
+  <label>${label}</label>
+  <div class="drop">${icon("img")}<span>Нажмите <span class="k">Ctrl</span> <span class="k">V</span> или перетащите картинку сюда</span>
+    <button type="button" class="btn sm">${icon("upload")}Выбрать</button></div>
+  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+  <div class="thumbs" hidden></div>
+</div>`;
+
+function clipImages(e) {
+  const dt = e.clipboardData; if (!dt) return [];
+  const files = [...dt.files].filter(f => f.type.startsWith("image/"));
+  if (files.length) return files;
+  return [...dt.items].filter(i => i.kind === "file" && i.type.startsWith("image/")).map(i => i.getAsFile()).filter(Boolean);
+}
+function pasteHasText(e) { const t = e.clipboardData && e.clipboardData.getData("text/plain"); return !!(t && t.trim()); }
+const isTextField = (el) => el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|search|url|email|)$/.test(el.type)));
+
+document.addEventListener("paste", (e) => {
+  const imgs = clipImages(e);
+  if (!imgs.length) return;
+  if (pasteHasText(e) && isTextField(document.activeElement)) return;
+  e.preventDefault();
+  const named = imgs.map((f, i) => new File([f], `screenshot-${Date.now()}-${i}.${(f.type.split("/")[1] || "png")}`, { type: f.type }));
+  if (S.modal && S.modal.attacher) { S.modal.attacher.add(named); return; }
+  if (S.modal || lbEl || !S.canWrite) return;
+  openForm(null, named);
+});
+
+// ---------- layer ----------
+function lockScroll(on) { document.documentElement.style.overflow = on ? "hidden" : ""; }
+function closeLayer() {
+  if (S.modal && S.modal.onClose) S.modal.onClose();
+  S.modal = null;
+  $("#layer").innerHTML = "";
+  lockScroll(!!S.openId);
+}
+
+// ---------- create / edit ----------
+function openForm(editId, initialFiles) {
+  if (!S.canWrite) { toast("У вас доступ только на просмотр"); return; }
+  closeMenu();
+  const it = editId ? S.items.get(editId) : null;
+  const draft = !it ? ls.get("draft", null) : null;
+  const v = it ? { title: it.title, section: it.section || "", kind: it.kind || "", body: it.body || "" }
+               : (draft || { title: "", section: S.f.section || ls.get("lastSection", ""), kind: "", body: "" });
+  const attList = it ? (it.shots || []).map(id => ({ key: uid("a"), id, url: "", status: "ok" })) : [];
+  const secAll = distinct("section", DEFAULT_SECTIONS).all, kindAll = distinct("kind", DEFAULT_KINDS).all;
+  $("#layer").innerHTML = `<div class="ov" data-close></div>
+  <form class="modal" id="form" novalidate role="dialog" aria-modal="true" aria-labelledby="fTitle">
+    <div class="modal-h"><h2 id="fTitle">${it ? "Изменить правку" : "Новая правка"}</h2><button type="button" class="iconbtn" data-close aria-label="Закрыть">${icon("x")}</button></div>
+    <div class="modal-b">
+      <div class="conflict" id="conflict" hidden></div>
+      <div class="field" id="fldTitle">
+        <label for="iTitle">Название <span class="req">*</span></label>
+        <input id="iTitle" maxlength="140" placeholder="Коротко, что не так" value="${esc(v.title)}" autocomplete="off">
+        <div class="err" hidden>Напишите название — без него правку не найти.</div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="iSection">Раздел или вкладка</label>
+          <input id="iSection" list="dlSection" maxlength="60" placeholder="Например, Каталог" value="${esc(v.section)}" autocomplete="off">
+          <div class="sugg" data-for="iSection">${secAll.slice(0, 6).map(s => `<button type="button" data-v="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+        </div>
+        <div class="field">
+          <label for="iKind">Тип правки</label>
+          <input id="iKind" list="dlKind" maxlength="40" placeholder="Например, Фронт" value="${esc(v.kind)}" autocomplete="off">
+          <div class="sugg" data-for="iKind">${kindAll.slice(0, 6).map(s => `<button type="button" data-v="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+        </div>
+      </div>
+      <datalist id="dlSection">${secAll.map(s => `<option value="${esc(s)}">`).join("")}</datalist>
+      <datalist id="dlKind">${kindAll.map(s => `<option value="${esc(s)}">`).join("")}</datalist>
+      <div class="field">
+        <label for="iBody">Описание</label>
+        <textarea id="iBody" maxlength="8000" placeholder="Что сейчас происходит, что нужно изменить и какой результат ждём">${esc(v.body)}</textarea>
+      </div>
+      ${dropHTML("Скриншоты")}
+      <div class="formerr" id="formErr" hidden></div>
+    </div>
+    <div class="modal-f">
+      <span class="hint">${it ? "" : "Черновик не пропадёт, если закрыть окно"}</span>
+      <button type="button" class="btn ghost" data-close>Отмена</button>
+      <button type="submit" class="btn primary" id="saveBtn">${it ? "Сохранить" : "Добавить правку"}</button>
+    </div>
+  </form>`;
+  lockScroll(true);
+  const form = $("#form");
+  const attacher = makeAttacher(form, attList);
+  const base = it ? it.updatedAt : null;
+  S.modal = { kind: "form", attacher, onClose: () => attList.forEach(a => a.file && URL.revokeObjectURL(a.url)) };
+  const syncSugg = () => $$(".sugg", form).forEach(g => { const val = $("#" + g.dataset.for).value.trim().toLowerCase(); $$("button", g).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v.toLowerCase() === val))); });
+  syncSugg();
+  let dt;
+  const saveDraft = () => { if (it) return; clearTimeout(dt); dt = setTimeout(() => ls.set("draft", { title: $("#iTitle").value, section: $("#iSection").value, kind: $("#iKind").value, body: $("#iBody").value }), 250); };
+  form.addEventListener("click", (e) => {
+    const sb = e.target.closest(".sugg button");
+    if (sb) { const inp = $("#" + sb.parentElement.dataset.for); inp.value = inp.value.trim().toLowerCase() === sb.dataset.v.toLowerCase() ? "" : sb.dataset.v; syncSugg(); saveDraft(); }
+  });
+  form.addEventListener("input", (e) => { if (e.target.id === "iTitle") { $("#fldTitle").classList.remove("bad"); $("#fldTitle .err").hidden = true; } syncSugg(); saveDraft(); });
+  form.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); } });
+  if (initialFiles && initialFiles.length) attacher.add(initialFiles);
+  setTimeout(() => $("#iTitle").focus(), 30);
+
+  let overwrite = false, newId = null;
+  const label = it ? "Сохранить" : "Добавить правку";
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = $("#iTitle").value.trim();
+    if (!title) { $("#fldTitle").classList.add("bad"); $("#fldTitle .err").hidden = false; $("#iTitle").focus(); return; }
+    const btn = $("#saveBtn"), errBox = $("#formErr");
+    errBox.hidden = true; btn.disabled = true;
+    if (attacher.busy()) { btn.textContent = "Жду загрузку скриншотов…"; while (attacher.busy()) await new Promise(r => setTimeout(r, 200)); }
+    if (attacher.failed()) { errBox.textContent = "Не все скриншоты загрузились. Нажмите «Ещё раз» на превью или уберите их."; errBox.hidden = false; btn.disabled = false; btn.textContent = label; return; }
+    const section = $("#iSection").value.trim(), kind = $("#iKind").value.trim(), body = $("#iBody").value.trim();
+    const shots = attacher.ids(), now = Date.now();
+    btn.textContent = "Сохраняю…";
+    try {
+      if (it) {
+        const cur = S.items.get(it.id);
+        if (!cur || cur.deletedAt) throw { code: "gone" };
+        if (!overwrite && cur.updatedAt !== base && cur.updatedBy !== S.me) {
+          const c = $("#conflict");
+          c.innerHTML = `<div><b>${esc(nameOf(cur.updatedBy))}</b> изменил(а) эту правку ${esc(when(cur.updatedAt))}, пока вы редактировали.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="cfOver">Сохранить мою версию</button><button type="button" class="btn sm" id="cfLoad">Открыть свежую</button></div>`;
+          c.hidden = false;
+          $("#cfOver").onclick = () => { overwrite = true; c.hidden = true; form.requestSubmit(); };
+          $("#cfLoad").onclick = () => { closeLayer(); openForm(it.id); };
+          btn.disabled = false; btn.textContent = label;
+          return;
+        }
+        await write(() => API.updateItem(it.id, { title, section, kind, body, shots }));
+        closeLayer();
+        toast("Изменения сохранены");
+      } else {
+        const id = newId || (newId = uid("p"));
+        await write(() => API.insertItem(id, { title, section, kind, body, shots, status: "todo" }));
+        ls.del("draft"); if (section) ls.set("lastSection", section);
+        closeLayer();
+        toast("Правка добавлена", { action: "Открыть", onAction: () => openDrawer(id) });
+        requestAnimationFrame(() => { const r = $(`.row[data-id="${CSS.escape(id)}"]`); r && r.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" }); });
+      }
+    } catch (err) {
+      errBox.textContent = err && err.code === "gone" ? "Эту правку удалили, пока вы её редактировали." : errText(err);
+      errBox.hidden = false; btn.disabled = false; btn.textContent = label;
+    }
+  });
+}
+
+// ---------- rework ----------
+function openRework(id) {
+  const it = S.items.get(id); if (!it || !S.canWrite) return;
+  closeMenu();
+  const list = [];
+  const n = reworksOf(id).length + 1;
+  $("#layer").innerHTML = `<div class="ov" data-close></div>
+  <form class="modal" id="rwForm" novalidate role="dialog" aria-modal="true" aria-labelledby="rwTitle">
+    <div class="modal-h"><h2 id="rwTitle">Доработка ${n}</h2><button type="button" class="iconbtn" data-close aria-label="Закрыть">${icon("x")}</button></div>
+    <div class="modal-b">
+      <div class="lead"><b>${esc(it.title)}</b><br>Статус станет «Недоделано». Описание и прошлые доработки останутся.</div>
+      <div class="field" id="fldRw">
+        <label for="iRw">Что осталось исправить <span class="req">*</span></label>
+        <textarea id="iRw" maxlength="6000" placeholder="Что сделано не так и как должно быть">${esc(ls.get("rwDraft:" + id, ""))}</textarea>
+        <div class="err" hidden>Опишите, что нужно доделать.</div>
+      </div>
+      ${dropHTML("Новые скриншоты")}
+      <div class="formerr" id="rwErr" hidden></div>
+    </div>
+    <div class="modal-f"><span class="hint"><span class="k">Ctrl</span> <span class="k">Enter</span> сохранить</span>
+      <button type="button" class="btn ghost" data-close>Отмена</button>
+      <button type="submit" class="btn primary" id="rwSave">Сохранить доработку</button></div>
+  </form>`;
+  lockScroll(true);
+  const form = $("#rwForm");
+  const attacher = makeAttacher(form, list);
+  const noteId = uid("r");
+  S.modal = { kind: "rework", attacher, onClose: () => list.forEach(a => a.file && URL.revokeObjectURL(a.url)) };
+  setTimeout(() => $("#iRw").focus(), 30);
+  form.addEventListener("input", () => { $("#fldRw").classList.remove("bad"); $("#fldRw .err").hidden = true; ls.set("rwDraft:" + id, $("#iRw").value); });
+  form.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); } });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = $("#iRw").value.trim();
+    if (!text) { $("#fldRw").classList.add("bad"); $("#fldRw .err").hidden = false; $("#iRw").focus(); return; }
+    const btn = $("#rwSave"), errBox = $("#rwErr"); errBox.hidden = true; btn.disabled = true;
+    if (attacher.busy()) { btn.textContent = "Жду загрузку скриншотов…"; while (attacher.busy()) await new Promise(r => setTimeout(r, 200)); }
+    if (attacher.failed()) { errBox.textContent = "Не все скриншоты загрузились. Нажмите «Ещё раз» на превью или уберите их."; errBox.hidden = false; btn.disabled = false; btn.textContent = "Сохранить доработку"; return; }
+    btn.textContent = "Сохраняю…";
+    const now = Date.now(), prev = it.status || "todo";
+    try {
+      await write(() => API.insertNote(noteId, { itemId: id, type: "rework", text, shots: attacher.ids(), from: prev }));
+      await write(() => API.updateItem(id, { status: "redo" }));
+      ls.del("rwDraft:" + id);
+      closeLayer(); popMark(id);
+      toast("Доработка сохранена");
+      if (S.openId !== id) openDrawer(id);
+    } catch (err) { errBox.textContent = errText(err); errBox.hidden = false; btn.disabled = false; btn.textContent = "Сохранить доработку"; }
+  });
+}
+
+// ---------- delete ----------
+function confirmDelete(id) {
+  const it = S.items.get(id); if (!it) return;
+  $("#layer").innerHTML = `<div class="ov" data-close></div>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="dTitle" style="width:min(440px,calc(100vw - 24px))">
+    <div class="modal-h"><h2 id="dTitle">Удалить правку?</h2></div>
+    <div class="modal-b"><p style="margin:0;color:var(--fg-2)">«${esc(it.title)}» пропадёт у обоих участников вместе с доработками. Сразу после удаления её можно вернуть.</p></div>
+    <div class="modal-f"><span class="hint"></span><button type="button" class="btn ghost" data-close>Отмена</button><button type="button" class="btn danger" id="dOk">${icon("trash")}Удалить</button></div>
+  </div>`;
+  lockScroll(true);
+  S.modal = { kind: "confirm" };
+  $("#dOk").focus();
+  $("#dOk").onclick = async () => {
+    $("#dOk").disabled = true;
+    try {
+      await write(() => API.updateItem(id, { deletedAt: Date.now() }));
+      closeLayer(); closeDrawer();
+      toast("Правка удалена", { action: "Вернуть", ms: 10000, onAction: async () => {
+        try { await write(() => API.updateItem(id, { deletedAt: null })); toast("Правка возвращена"); }
+        catch (e) { toast(errText(e), { err: true }); }
+      }});
+    } catch (e) { $("#dOk").disabled = false; toast(errText(e), { err: true }); }
+  };
+}
+
+// ---------- drawer ----------
+let drawerSeen = new Set();
+function markCurrent() {
+  $$(".row[aria-current]").forEach(c => c.removeAttribute("aria-current"));
+  const r = S.openId && $(`.row[data-id="${CSS.escape(S.openId)}"]`); r && r.setAttribute("aria-current", "true");
+}
+function openDrawer(id) {
+  if (!S.items.get(id)) return;
+  closeMenu();
+  S.openId = id; drawerSeen = new Set(notesOf(id).map(n => n.id));
+  if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+  renderDrawer(true); markCurrent();
+}
+function closeDrawer() {
+  const d = $("#drawerRoot"); d && d.remove();
+  const prev = S.openId;
+  S.openId = null; lockScroll(!!S.modal);
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  markCurrent();
+  const r = prev && $(`.row[data-id="${CSS.escape(prev)}"]`); r && r.focus({ preventScroll: true });
+}
+function galHTML(ids, cls = "") {
+  if (!ids || !ids.length) return "";
+  return `<div class="gal ${cls}">${ids.map((sid, i) => `<button type="button" data-lb="${esc(ids.join(","))}" data-i="${i}" aria-label="Открыть скриншот ${i + 1}"><img ${shotAttrs(sid)} alt="" loading="lazy"></button>`).join("")}</div>`;
+}
+function renderDrawer(fresh) {
+  const id = S.openId;
+  let root = $("#drawerRoot");
+  if (!id) { root && root.remove(); return; }
+  const it = S.items.get(id);
+  if (!it || it.deletedAt) {
+    if (root) { root.remove(); toast("Эту правку удалили"); }
+    S.openId = null; lockScroll(!!S.modal); return;
+  }
+  const st = it.status || "todo";
+  const notes = notesOf(id);
+  let rwi = 0;
+  const events = notes.map(n => {
+    const isNew = !drawerSeen.has(n.id);
+    if (n.type === "rework") {
+      rwi++;
+      return `<div class="ev ${isNew ? "new" : ""}">${mark("redo")}<div>
+        <div class="ev-h"><b>Доработка ${rwi}</b> · ${esc(nameOf(n.authorId))} · ${esc(full(n.createdAt))}</div>
+        <div class="ev-box"><p class="body-text">${esc(n.text)}</p>${galHTML(n.shots, "small")}</div></div></div>`;
+    }
+    const s = STATUS[n.status] ? n.status : "todo";
+    return `<div class="ev ${isNew ? "new" : ""}">${mark(s)}<div class="ev-h">«${STATUS[s].short}» · ${esc(nameOf(n.authorId))} · ${esc(full(n.createdAt))}</div></div>`;
+  }).join("");
+  notes.forEach(n => drawerSeen.add(n.id));
+  const shots = it.shots || [];
+  const html = `
+    <div class="dr-h">
+      <div class="crumb">
+        ${it.section ? `<button type="button" class="tag sect-tag" data-act="fsection" data-v="${esc(it.section)}" style="border:0;cursor:pointer" title="Все правки раздела">${esc(it.section)}</button>` : ""}
+        ${it.kind ? `<button type="button" class="tag" data-act="fkind" data-v="${esc(it.kind)}" style="border:0;cursor:pointer" title="Все правки этого типа">${esc(it.kind)}</button>` : ""}
+      </div>
+      <button type="button" class="iconbtn" data-act="copylink" aria-label="Скопировать ссылку на правку" title="Ссылка на правку">${icon("link")}</button>
+      ${S.canWrite ? `<button type="button" class="iconbtn" data-act="edit" aria-label="Изменить" title="Изменить">${icon("edit")}</button>` : ""}
+      <button type="button" class="iconbtn" data-act="closedr" aria-label="Закрыть">${icon("x")}</button>
+    </div>
+    <div class="dr-b" id="drBody">
+      <div>
+        <h2 class="dr-title">${esc(it.title)}</h2>
+        <div class="byline">${esc(nameOf(it.authorId))}, ${esc(full(it.createdAt))}${it.updatedAt && it.updatedAt - it.createdAt > 60000 ? ` · изменено ${esc(when(it.updatedAt))}` : ""}</div>
+      </div>
+      ${S.canWrite ? `<div class="statusbar" role="group" aria-label="Статус">
+        <button type="button" class="b-todo" data-set="todo" aria-pressed="${st === "todo"}">${mark("todo")}Не сделано</button>
+        <button type="button" class="b-done" data-set="done" aria-pressed="${st === "done"}">${mark("done")}Сделано</button>
+        <button type="button" class="b-redo" data-set="redo" aria-pressed="${st === "redo"}">${mark("redo")}Недоделано / не так</button>
+      </div>` : `<div class="byline" style="display:flex;gap:8px;align-items:center">${mark(st)}${STATUS[st].label}</div>`}
+      <div class="block">
+        <p class="sec-l">Описание</p>
+        <p class="body-text ${it.body ? "" : "none"}">${it.body ? esc(it.body) : "Описания нет"}</p>
+        ${shots.length ? galHTML(shots) : ""}
+      </div>
+      <div class="block">
+        <p class="sec-l">История</p>
+        <div class="tl">
+          <div class="ev"><span class="mk ev-new">${icon("plus")}</span><div class="ev-h">Создана · ${esc(nameOf(it.authorId))} · ${esc(full(it.createdAt))}</div></div>
+          ${events}
+        </div>
+        ${S.canWrite ? `<div><button type="button" class="btn sm" data-set="redo">${icon("plus")}Добавить доработку</button></div>` : ""}
+      </div>
+      ${S.canWrite ? `<div class="dr-f"><button type="button" class="btn ghost" data-act="delete" style="color:#ff9a9a">${icon("trash")}Удалить правку</button></div>` : ""}
+    </div>`;
+  if (!root || fresh) {
+    root && root.remove();
+    root = document.createElement("div"); root.id = "drawerRoot";
+    root.innerHTML = `<div class="ov" data-act="closedr"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Правка"></aside>`;
+    document.body.appendChild(root);
+    $(".drawer", root).innerHTML = html;
+    lockScroll(true);
+    if (!S.modal) setTimeout(() => $(".drawer [data-act=closedr]", root)?.focus({ preventScroll: true }), 40);
+  } else {
+    const keep = $("#drBody", root)?.scrollTop || 0;
+    $(".drawer", root).innerHTML = html;
+    $("#drBody", root).scrollTop = keep;
+  }
+}
+document.addEventListener("click", (e) => {
+  const root = e.target.closest("#drawerRoot"); if (!root) return;
+  const id = S.openId;
+  const set = e.target.closest("[data-set]");
+  if (set) { const k = set.dataset.set; if (k === "redo") openRework(id); else setStatus(id, k); return; }
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  const act = a.dataset.act;
+  if (act === "closedr") closeDrawer();
+  else if (act === "edit") openForm(id);
+  else if (act === "delete") confirmDelete(id);
+  else if (act === "fsection") { closeDrawer(); setF({ section: a.dataset.v }); }
+  else if (act === "fkind") { closeDrawer(); setF({ kind: a.dataset.v }); }
+  else if (act === "copylink") {
+    const url = location.href.split("#")[0] + "#" + id;
+    try { navigator.clipboard.writeText(url).then(() => toast("Ссылка на правку скопирована"), () => toast("Скопируйте ссылку из адресной строки")); }
+    catch { toast("Скопируйте ссылку из адресной строки"); }
+  }
+});
+
+// ---------- lightbox ----------
+let lbEl = null;
+function openLightbox(ids, i) {
+  lbEl && lbEl.remove();
+  lbEl = document.createElement("div"); lbEl.className = "lb"; lbEl.setAttribute("role", "dialog"); lbEl.setAttribute("aria-label", "Скриншот");
+  let cur = i;
+  const draw = () => {
+    lbEl.innerHTML = `<img ${shotAttrs(ids[cur])} alt="Скриншот ${cur + 1}">
+      <button class="ctl close" type="button" aria-label="Закрыть">${icon("x")}</button>
+      ${ids.length > 1 ? `<button class="ctl prev" type="button" aria-label="Предыдущий">${icon("left")}</button><button class="ctl next" type="button" aria-label="Следующий">${icon("right")}</button><div class="cnt">${cur + 1} из ${ids.length}</div>` : ""}`;
+  };
+  draw();
+  lbEl.addEventListener("click", (e) => {
+    if (e.target.closest(".prev")) { lbEl._nav(-1); return; }
+    if (e.target.closest(".next")) { lbEl._nav(1); return; }
+    if (e.target.closest(".close") || e.target === lbEl) closeLb();
+  });
+  let sx = null;
+  lbEl.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+  lbEl.addEventListener("touchend", (e) => { if (sx == null || ids.length < 2) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) lbEl._nav(dx < 0 ? 1 : -1); sx = null; });
+  lbEl._nav = (d) => { cur = (cur + d + ids.length) % ids.length; draw(); };
+  document.body.appendChild(lbEl);
+  $(".close", lbEl).focus();
+}
+function closeLb() { lbEl && lbEl.remove(); lbEl = null; }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-lb]"); if (b) openLightbox(b.dataset.lb.split(","), +b.dataset.i); });
+
+// ---------- events ----------
+$("#list").addEventListener("click", (e) => {
+  const a = e.target.closest("[data-act]");
+  if (a) {
+    const act = a.dataset.act;
+    if (act === "status") { e.stopPropagation(); openStatusMenu(a.closest(".row").dataset.id, a); return; }
+    if (act === "toggle") {
+      const g = a.closest(".sect"), k = g.dataset.g, col = g.dataset.collapsed !== "true";
+      g.dataset.collapsed = String(col); a.setAttribute("aria-expanded", String(!col));
+      if (col) S.collapsed[k] = 1; else delete S.collapsed[k]; ls.set("collapsed", S.collapsed);
+      return;
+    }
+    if (act === "add") { openForm(null); return; }
+    if (act === "reset") { resetFilters(); return; }
+  }
+  const row = e.target.closest(".row"); if (row) openDrawer(row.dataset.id);
+});
+$("#list").addEventListener("keydown", (e) => {
+  const row = e.target.closest(".row");
+  if (row && e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDrawer(row.dataset.id); }
+});
+$("#layer").addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeLayer(); });
+document.addEventListener("click", (e) => { if (menuEl && !e.target.closest(".menu") && !e.target.closest('[data-act="status"]')) closeMenu(); });
+$("#addBtn").onclick = () => openForm(null);
+$("#figs").addEventListener("click", (e) => { const b = e.target.closest(".fig"); if (b) setF({ st: b.dataset.st === S.f.st && b.dataset.st !== "all" ? "all" : b.dataset.st }); });
+let qt;
+$("#q").addEventListener("input", (e) => { clearTimeout(qt); const v = e.target.value; $("#qClear").hidden = !v; qt = setTimeout(() => setF({ q: v.trim() }), 140); });
+$("#qClear").onclick = () => { $("#q").value = ""; setF({ q: "" }); $("#q").focus(); };
+$("#fSection").onchange = (e) => setF({ section: e.target.value });
+$("#fKind").onchange = (e) => setF({ kind: e.target.value });
+$("#fSort").onchange = (e) => setF({ sort: e.target.value });
+$$(".views button").forEach(b => b.onclick = () => setF({ view: b.dataset.view }));
+function resetFilters() { $("#q").value = ""; setF({ st: "all", q: "", section: "", kind: "" }); }
+$("#resetBtn").onclick = resetFilters;
+$("#fToggle").onclick = () => { const open = !$("#bar").classList.contains("fopen"); $("#bar").classList.toggle("fopen", open); $("#fToggle").setAttribute("aria-expanded", String(open)); };
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (menuEl) { closeMenu(); return; }
+    if (lbEl) { closeLb(); return; }
+    if (S.modal) { closeLayer(); return; }
+    if (S.openId) { closeDrawer(); return; }
+    return;
+  }
+  if (lbEl && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { lbEl._nav(e.key === "ArrowLeft" ? -1 : 1); return; }
+  const typing = isTextField(document.activeElement) || document.activeElement?.tagName === "SELECT";
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || S.modal || lbEl) return;
+  if ("nNтТ".includes(e.key) && e.key.length === 1) { e.preventDefault(); openForm(null); }
+  else if (e.key === "/") { e.preventDefault(); if (S.openId) closeDrawer(); $("#q").focus(); }
+});
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && S.items.get(h)) openDrawer(h); else if (!h && S.openId) closeDrawer(); });
+const bar = $("#bar");
+new IntersectionObserver(([en]) => bar.classList.toggle("stuck", en.intersectionRatio < 1), { threshold: [1], rootMargin: "-1px 0px 0px 0px" }).observe(bar);
+
+function banner(html, cls = "") { $("#banners").innerHTML = html ? `<div class="banner ${cls}">${html}</div>` : ""; }
+
+// ---------- boot ----------
+renderBar();
+$("#list").innerHTML = `<div class="sect"><div class="rows">${'<div class="skel"></div>'.repeat(5)}</div></div>`;
+
+// ---------- auth ----------
+const LOGO = $(".top .logo").outerHTML;
+function showApp(on) {
+  $("#app").hidden = !on; $("#authBox").hidden = on;
+  $("#pillbar").hidden = !on; $("#meBtn").hidden = !on;
+}
+function notConfigured() {
+  showApp(false);
+  $("#sync").hidden = true;
+  $("#authBox").innerHTML = `<div class="auth"><h1>Доска не подключена</h1><p>Заполните файл config.js адресом и ключом проекта Supabase. Инструкция в README.</p></div>`;
+}
+function showAuth(msg) {
+  showApp(false);
+  setSync();
+  $("#authBox").innerHTML = `<div class="auth">
+    <div><h1>Вход</h1><p style="margin-top:6px">Доска правок Техно Прайм. Входите один раз на каждом устройстве — дальше она откроется сама.</p></div>
+    <form id="authForm" novalidate>
+      <div class="field"><label for="aEmail">Почта</label><input id="aEmail" type="email" autocomplete="username" inputmode="email" required></div>
+      <div class="field"><label for="aPass">Пароль</label><input id="aPass" type="password" autocomplete="current-password" required></div>
+      <div class="formerr" id="aErr" ${msg ? "" : "hidden"}>${esc(msg || "")}</div>
+      <button class="btn primary" type="submit" id="aBtn">Войти</button>
+    </form>
+  </div>`;
+  const f = $("#authForm");
+  setTimeout(() => $("#aEmail").focus(), 30);
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = $("#aEmail").value.trim(), password = $("#aPass").value;
+    const err = $("#aErr"), btn = $("#aBtn");
+    if (!email || !password) { err.textContent = "Введите почту и пароль."; err.hidden = false; return; }
+    btn.disabled = true; btn.textContent = "Вхожу…"; err.hidden = true;
+    const { data, error } = await S.db.auth.signInWithPassword({ email, password });
+    if (error) {
+      err.textContent = /invalid/i.test(error.message) ? "Почта или пароль не подходят. Проверьте раскладку и попробуйте снова." : isNetErr(error) ? "Нет связи с сервером. Проверьте интернет." : "Не получилось войти: " + error.message;
+      err.hidden = false; btn.disabled = false; btn.textContent = "Войти"; return;
+    }
+    start(data.session);
+  });
+}
+
+// ---------- members (names) ----------
+async function loadMembers() {
+  const rows = await q(S.db.from("members").select("user_id,name"));
+  S.names = {}; for (const r of rows) S.names[r.user_id] = r.name;
+  const mine = S.names[S.me];
+  $("#meBtn").textContent = mine || "Вы";
+  return mine;
+}
+function nameOf(id) {
+  if (!id) return "Участник";
+  if (id === S.me) return "Вы";
+  return S.names[id] || "Участник";
+}
+function askName(first) {
+  $("#layer").innerHTML = `<div class="ov" ${first ? "" : "data-close"}></div>
+  <form class="modal" id="nmForm" novalidate role="dialog" aria-modal="true" aria-labelledby="nmTitle" style="width:min(440px,calc(100vw - 24px))">
+    <div class="modal-h"><h2 id="nmTitle">${first ? "Как вас подписывать?" : "Профиль"}</h2>${first ? "" : `<button type="button" class="iconbtn" data-close aria-label="Закрыть">${icon("x")}</button>`}</div>
+    <div class="modal-b">
+      <div class="field" id="fldNm"><label for="iNm">Имя</label><input id="iNm" maxlength="40" placeholder="Например, Алексей" value="${esc(S.names[S.me] || "")}" autocomplete="name">
+      <div class="err" hidden>Напишите имя — его увидит второй участник у ваших правок.</div></div>
+      <div class="formerr" id="nmErr" hidden></div>
+    </div>
+    <div class="modal-f">${first ? "" : `<button type="button" class="btn ghost" id="outBtn" style="margin-right:auto">Выйти</button>`}<button type="submit" class="btn primary" id="nmSave">Сохранить</button></div>
+  </form>`;
+  lockScroll(true);
+  S.modal = { kind: "name" };
+  setTimeout(() => $("#iNm").focus(), 30);
+  $("#outBtn") && ($("#outBtn").onclick = async () => { await S.db.auth.signOut(); location.reload(); });
+  $("#nmForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("#iNm").value.trim();
+    if (!name) { $("#fldNm").classList.add("bad"); $("#fldNm .err").hidden = false; return; }
+    $("#nmSave").disabled = true; $("#nmSave").textContent = "Сохраняю…";
+    try {
+      await write(() => q(S.db.from("members").upsert({ user_id: S.me, name })));
+      S.names[S.me] = name; $("#meBtn").textContent = name;
+      closeLayer(); toast("Имя сохранено");
+    } catch (err) { $("#nmErr").textContent = errText(err); $("#nmErr").hidden = false; $("#nmSave").disabled = false; $("#nmSave").textContent = "Сохранить"; }
+  });
+}
+$("#meBtn").onclick = () => askName(false);
+
+// ---------- loading + live sync ----------
+async function loadAll() {
+  const [items, notes] = await Promise.all([
+    q(S.db.from("items").select("*")),
+    q(S.db.from("notes").select("*").order("created_at", { ascending: true })),
+  ]);
+  S.items = new Map(items.map(r => [r.id, toItem(r)]));
+  const m = new Map();
+  for (const r of notes) { const n = toNote(r); if (!m.has(n.itemId)) m.set(n.itemId, []); m.get(n.itemId).push(n); }
+  S.notes = m;
+}
+let channel = null, pollT = null, lastSync = 0;
+function subscribe() {
+  channel && S.db.removeChannel(channel);
+  channel = S.db.channel("pravki-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "items" }, (p) => {
+      if (p.eventType === "DELETE") { S.items.delete(p.old.id); scheduleRender(); return; }
+      const prev = S.items.get(p.new.id);
+      applyItem(p.new);
+      if (p.new.updated_by !== S.me && (!prev || prev.updatedAt !== ms(p.new.updated_at))) flash([p.new.id]);
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "notes" }, (p) => {
+      if (p.eventType === "DELETE") removeNote(p.old.id); else applyNote(p.new);
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "members" }, (p) => {
+      if (p.new && p.new.user_id) { S.names[p.new.user_id] = p.new.name; scheduleRender(); }
+    })
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") { if (S.offline) { S.offline = false; banner(""); resync(); } setSync(); }
+      else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { S.offline = true; setSync(); }
+    });
+}
+async function resync() {
+  try { await loadAll(); lastSync = Date.now(); S.offline = false; if ($("#banners .err")) banner(""); setSync(); scheduleRender(); }
+  catch (e) { if (isNetErr(e)) { S.offline = true; setSync(); } }
+}
+async function start(session) {
+  S.me = session.user.id;
+  showApp(true);
+  $("#sync").hidden = false;
+  setSync();
+  const timer = setTimeout(() => {
+    if (!S.loaded) { S.offline = true; setSync(); banner(`<div><b>Сервер пока не отвечает.</b> Продолжаю подключаться — правки появятся сами.</div>`, "err"); }
+  }, 10000);
+  let tries = 0;
+  for (;;) {
+    try { await loadAll(); break; }
+    catch (e) {
+      if (!isNetErr(e)) { clearTimeout(timer); showAuth("Вход истёк. Войдите снова."); return; }
+      tries++; await new Promise(r => setTimeout(r, Math.min(15000, 1500 * tries)));
+    }
+  }
+  clearTimeout(timer);
+  lastSync = Date.now();
+  S.loaded = true; S.offline = false; if ($("#banners .err")) banner("");
+  setSync(); renderList();
+  const h = location.hash.slice(1); if (h && S.items.get(h)) openDrawer(h);
+  subscribe();
+  // Safety net if the live channel drops quietly: refresh every 30 s while the tab is visible.
+  clearInterval(pollT);
+  pollT = setInterval(() => { if (document.visibilityState === "visible" && Date.now() - lastSync > 25000) resync(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastSync > 5000) resync(); });
+  window.addEventListener("online", resync);
+  try { const mine = await loadMembers(); if (!mine) askName(true); } catch {}
+}
+function flash(ids) {
+  setTimeout(() => ids.forEach(id => { const r = $(`.row[data-id="${CSS.escape(id)}"]`); if (r) { r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); } }), 40);
+}
+async function boot() {
+  if (!window.supabase || !CFG.url || !CFG.anonKey || /YOUR_/.test(CFG.url)) { notConfigured(); return; }
+  S.db = window.supabase.createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tp-pravki-auth" } });
+  S.db.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") { S.loaded = false; showAuth(); } });
+  const { data } = await S.db.auth.getSession();
+  if (data && data.session) start(data.session); else showAuth();
+}
+boot().catch(() => notConfigured());
+})();
+</script>
