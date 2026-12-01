@@ -1337,6 +1337,7 @@ async function loadMembers() {
   S.names = {}; for (const r of rows) S.names[r.user_id] = r.name;
   const mine = S.names[S.me];
   $("#meBtn").textContent = mine || "Вы";
+  scheduleRender();
   return mine;
 }
 function nameOf(id) {
