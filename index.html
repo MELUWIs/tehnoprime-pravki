@@ -565,7 +565,7 @@ function isNetErr(e) {
 }
 function errText(e) {
   const c = e && e.code, m = String((e && e.message) || "");
-  if (c === "42501" || /row-level security|JWT|permission/i.test(m)) return "Сервер не принял запись: похоже, вход истёк. Обновите страницу и войдите снова.";
+  if (c === "42501" || /row-level security|JWT|permission/i.test(m)) return "Сервер не принял запись. Обновите страницу и попробуйте ещё раз.";
   if (c === "23514" || c === "22001") return "Сервер не принял данные: проверьте длину названия и описания.";
   if (/quota|exceeded|too large|Payload/i.test(m)) return "Место на сервере закончилось или файл слишком большой.";
   return "Нет связи с сервером. Проверьте интернет и нажмите ещё раз — введённое не потеряется.";
@@ -1353,12 +1353,11 @@ function askName(first) {
       <div class="err" hidden>Напишите имя — его увидит второй участник у ваших правок.</div></div>
       <div class="formerr" id="nmErr" hidden></div>
     </div>
-    <div class="modal-f">${first ? "" : `<button type="button" class="btn ghost" id="outBtn" style="margin-right:auto">Выйти</button>`}<button type="submit" class="btn primary" id="nmSave">Сохранить</button></div>
+    <div class="modal-f"><button type="submit" class="btn primary" id="nmSave">Сохранить</button></div>
   </form>`;
   lockScroll(true);
   S.modal = { kind: "name" };
   setTimeout(() => $("#iNm").focus(), 30);
-  $("#outBtn") && ($("#outBtn").onclick = async () => { await S.db.auth.signOut(); location.reload(); });
   $("#nmForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = $("#iNm").value.trim();
@@ -1421,7 +1420,7 @@ async function start(session) {
   for (;;) {
     try { await loadAll(); break; }
     catch (e) {
-      if (!isNetErr(e)) { clearTimeout(timer); showAuth("Вход истёк. Войдите снова."); return; }
+      if (!isNetErr(e)) { clearTimeout(timer); await S.db.auth.signOut().catch(() => {}); openAnon(); return; }
       tries++; await new Promise(r => setTimeout(r, Math.min(15000, 1500 * tries)));
     }
   }
@@ -1444,9 +1443,21 @@ function flash(ids) {
 async function boot() {
   if (!window.supabase || !CFG.url || !CFG.anonKey || /YOUR_/.test(CFG.url)) { notConfigured(); return; }
   S.db = window.supabase.createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tp-pravki-auth" } });
-  S.db.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") { S.loaded = false; showAuth(); } });
+  // No sign-in screen: each device gets its own quiet anonymous identity, kept in the browser.
   const { data } = await S.db.auth.getSession();
-  if (data && data.session) start(data.session); else showAuth();
+  if (data && data.session) { start(data.session); return; }
+  openAnon();
+}
+async function openAnon(tries = 0) {
+  setSync();
+  const { data, error } = await S.db.auth.signInAnonymously();
+  if (error || !data.session) {
+    if (tries < 5) { setTimeout(() => openAnon(tries + 1), Math.min(15000, 1500 * (tries + 1))); return; }
+    showApp(false);
+    $("#authBox").innerHTML = `<div class="auth"><h1>Не удалось открыть доску</h1><p>Сервер не отвечает. Проверьте интернет и обновите страницу.</p><button class="btn primary" type="button" onclick="location.reload()">Обновить</button></div>`;
+    return;
+  }
+  start(data.session);
 }
 boot().catch(() => notConfigured());
 })();

@@ -36,16 +36,9 @@ create table if not exists public.notes (
 );
 create index if not exists notes_item_idx on public.notes (item_id, created_at);
 
--- Only two accounts may ever exist: the owner and the manager. A third sign-up is refused.
-create or replace function public.limit_signups() returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  if (select count(*) from auth.users) >= 2 then
-    raise exception 'Регистрация закрыта';
-  end if;
-  return new;
-end $$;
+-- No sign-in screen: every device signs in anonymously (Authentication -> Allow anonymous sign-ins must be on).
 drop trigger if exists limit_signups on auth.users;
-create trigger limit_signups before insert on auth.users for each row execute function public.limit_signups();
+drop function if exists public.limit_signups();
 
 -- The server, not the browser, stamps who and when.
 create or replace function public.stamp_item() returns trigger language plpgsql security definer set search_path = public as $$
