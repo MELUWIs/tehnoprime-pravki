@@ -1286,31 +1286,47 @@ function notConfigured() {
   $("#sync").hidden = true;
   $("#authBox").innerHTML = `<div class="auth"><h1>Доска не подключена</h1><p>Заполните файл config.js адресом и ключом проекта Supabase. Инструкция в README.</p></div>`;
 }
-function showAuth(msg) {
+function showAuth(msg, mode = "in") {
   showApp(false);
   setSync();
+  const up = mode === "up";
+  const label = up ? "Создать аккаунт" : "Войти";
   $("#authBox").innerHTML = `<div class="auth">
-    <div><h1>Вход</h1><p style="margin-top:6px">Доска правок Техно Прайм. Входите один раз на каждом устройстве — дальше она откроется сама.</p></div>
+    <div><h1>${up ? "Регистрация" : "Вход"}</h1><p style="margin-top:6px">${up
+      ? "На доске может быть только два аккаунта: ваш и руководителя. Потом регистрация закроется сама."
+      : "Доска правок Техно Прайм. Входите один раз на каждом устройстве — дальше она откроется сама."}</p></div>
     <form id="authForm" novalidate>
       <div class="field"><label for="aEmail">Почта</label><input id="aEmail" type="email" autocomplete="username" inputmode="email" required></div>
-      <div class="field"><label for="aPass">Пароль</label><input id="aPass" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="aPass">Пароль${up ? " (от 8 символов)" : ""}</label><input id="aPass" type="password" autocomplete="${up ? "new-password" : "current-password"}" required></div>
       <div class="formerr" id="aErr" ${msg ? "" : "hidden"}>${esc(msg || "")}</div>
-      <button class="btn primary" type="submit" id="aBtn">Войти</button>
+      <button class="btn primary" type="submit" id="aBtn">${label}</button>
     </form>
+    <button type="button" class="linkbtn" id="aSwitch" style="align-self:center">${up ? "Уже есть аккаунт — войти" : "Нет аккаунта — зарегистрироваться"}</button>
   </div>`;
   const f = $("#authForm");
+  $("#aSwitch").onclick = () => showAuth("", up ? "in" : "up");
   setTimeout(() => $("#aEmail").focus(), 30);
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = $("#aEmail").value.trim(), password = $("#aPass").value;
     const err = $("#aErr"), btn = $("#aBtn");
-    if (!email || !password) { err.textContent = "Введите почту и пароль."; err.hidden = false; return; }
-    btn.disabled = true; btn.textContent = "Вхожу…"; err.hidden = true;
-    const { data, error } = await S.db.auth.signInWithPassword({ email, password });
+    const fail = (t) => { err.textContent = t; err.hidden = false; btn.disabled = false; btn.textContent = label; };
+    if (!email || !password) { fail("Введите почту и пароль."); return; }
+    if (up && password.length < 8) { fail("Пароль короче 8 символов. Придумайте длиннее."); return; }
+    btn.disabled = true; btn.textContent = up ? "Создаю…" : "Вхожу…"; err.hidden = true;
+    const { data, error } = up ? await S.db.auth.signUp({ email, password }) : await S.db.auth.signInWithPassword({ email, password });
     if (error) {
-      err.textContent = /invalid/i.test(error.message) ? "Почта или пароль не подходят. Проверьте раскладку и попробуйте снова." : isNetErr(error) ? "Нет связи с сервером. Проверьте интернет." : "Не получилось войти: " + error.message;
-      err.hidden = false; btn.disabled = false; btn.textContent = "Войти"; return;
+      const m = error.message || "";
+      fail(isNetErr(error) ? "Нет связи с сервером. Проверьте интернет."
+        : /invalid login|invalid credentials/i.test(m) ? "Почта или пароль не подходят. Проверьте раскладку и попробуйте снова."
+        : /database error|closed|Регистрация/i.test(m) ? "Регистрация закрыта: на доске уже два аккаунта. Войдите в свой."
+        : /already registered|exists/i.test(m) ? "Такая почта уже зарегистрирована. Войдите."
+        : /password/i.test(m) ? "Пароль слишком простой. Придумайте длиннее."
+        : /email/i.test(m) ? "Проверьте адрес почты."
+        : "Не получилось: " + m);
+      return;
     }
+    if (!data.session) { fail("Аккаунт создан, но вход не открылся. Нажмите «Уже есть аккаунт — войти»."); return; }
     start(data.session);
   });
 }

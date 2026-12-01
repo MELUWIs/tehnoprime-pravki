@@ -36,6 +36,17 @@ create table if not exists public.notes (
 );
 create index if not exists notes_item_idx on public.notes (item_id, created_at);
 
+-- Only two accounts may ever exist: the owner and the manager. A third sign-up is refused.
+create or replace function public.limit_signups() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from auth.users) >= 2 then
+    raise exception 'Регистрация закрыта';
+  end if;
+  return new;
+end $$;
+drop trigger if exists limit_signups on auth.users;
+create trigger limit_signups before insert on auth.users for each row execute function public.limit_signups();
+
 -- The server, not the browser, stamps who and when.
 create or replace function public.stamp_item() returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -62,7 +73,14 @@ end $$;
 drop trigger if exists notes_stamp on public.notes;
 create trigger notes_stamp before insert on public.notes for each row execute function public.stamp_note();
 
--- Only signed-in people (the accounts you create by hand) can read or change anything.
+-- The Data API sees these tables only for signed-in people; the rules below narrow it further.
+grant usage on schema public to authenticated;
+grant select, insert, update on public.items to authenticated;
+grant select, insert, delete on public.notes to authenticated;
+grant select, insert, update on public.members to authenticated;
+revoke all on public.items, public.notes, public.members from anon;
+
+-- Only signed-in people (the two accounts) can read or change anything.
 alter table public.members enable row level security;
 alter table public.items enable row level security;
 alter table public.notes enable row level security;
